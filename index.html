@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- スマホ対応チェックツール v5.2 (詳細バージョン取得対応版) -->
+<!-- スマホ対応チェックツール v5.3 (詳細バージョン取得＋Android NFC読み取り不可分岐ガイドライン版) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>端末チェック v5.2（OS・NFC確認）</title>
+<title>端末チェック v5.3（OS・NFC確認）</title>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MN6JVGSD8K"></script>
 <script>
@@ -82,6 +82,22 @@
     font-weight: bold;
     color: #1e3a8a;
   }
+  .nfc-guide {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.88rem;
+    color: #78350f;
+  }
+  .nfc-guide ol {
+    margin: 6px 0 0 0;
+    padding-left: 18px;
+  }
+  .nfc-guide li {
+    margin-bottom: 4px;
+  }
   .btn-group {
     display: flex;
     gap: 10px;
@@ -126,7 +142,7 @@
 <div class="card">
   <div class="header-row">
     <h1>スマホ対応チェック</h1>
-    <span class="ver-tag">v5.2</span>
+    <span class="ver-tag">v5.3</span>
   </div>
   <div id="resultBadge" class="badge">判定中...</div>
   <div id="resultDetail" class="info-box"></div>
@@ -138,6 +154,14 @@
       <button id="btnNfcYes" onclick="setNfc('yes')">NFCあり</button>
       <button id="btnNfcNo" onclick="setNfc('no')">NFCなし / 不明</button>
     </div>
+    <div class="nfc-guide">
+      <strong>【Android】マイナンバー読み取り不可 分岐ガイドライン</strong>
+      <ol>
+        <li><strong>物理・環境を先に外す：</strong>手帳型ケースを外し、金属机を避け、平らな場所に置いたカードの上にスマホを重ねてゆっくり位置をずらす（OSや機種でアンテナ位置・仕様差あり）。</li>
+        <li><strong>オン／オフ確認：</strong>クイック設定タイルがあればオフ→オンを1回だけ試す。タイルがない・反応しない場合は「設定 ＞ 接続済みのデバイス（または端末接続）＞ 接続の設定 ＞ NFC」を確認（深追いはしない）。</li>
+        <li><strong>不可ならクローズ＆引き渡し：</strong>読み取り不可が続く場合は粘らず、<strong>OS・NFCの事実メモ</strong>と<strong>ご家族との機種変更相談</strong>まで案内して責任者へ引き渡す。</li>
+      </ol>
+    </div>
   </div>
 
   <div class="detail-box" id="preciseInfo">詳細バージョン情報：取得中...</div>
@@ -146,7 +170,7 @@
 
 <script>
 (function() {
-  const APP_VERSION = "v5.2";
+  const APP_VERSION = "v5.3";
   const ua = navigator.userAgent || "";
   const isDesktopModeMac = (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || /Macintosh/i.test(ua);
   const hasRealIPadToken = /iPad/i.test(ua);
@@ -306,7 +330,7 @@
           lockHeader +
           "<strong>OS目安：</strong>" + verText + "<br>" +
           "<strong>NFC：</strong>なし / 未確認<br>" +
-          "<strong>案内：</strong>カード読み取りにはNFC機能が必要です。設定でNFCがオフになっていないか、または別の手続き方法を一緒に確認しましょう。";
+          "<strong>案内：</strong>読み取り不可時は下の分岐ガイドラインに沿って確認し、難しければOS・NFCの事実メモと家族との機種変更相談まで案内して責任者へ引き渡してください。";
       } else if (androidVer !== null && androidVer < 11) {
         badge.classList.add("warn");
         badge.textContent = "【確認しましょう】Androidのバージョンが古めです";
@@ -314,7 +338,7 @@
           lockHeader +
           "<strong>OS目安：</strong>" + verText + "<br>" +
           "<strong>NFC：</strong>" + (androidNfcChoice === "yes" ? "あり" : "未選択") + "<br>" +
-          "<strong>案内：</strong>少し前のバージョンのため、OSアップデートができるか、また別の方法で進められるかを一緒に確認しましょう。";
+          "<strong>案内：</strong>少し前のバージョンのため、OSアップデートやNFC読み取り可否を確認し、難しければOS・NFC事実メモと家族相談までクローズして引き渡してください。";
       } else if (androidNfcChoice === "yes") {
         if (androidVer !== null && androidVer === 11) {
           badge.classList.add("ok");
@@ -323,7 +347,7 @@
             lockHeader +
             "<strong>OS目安：</strong>" + verText + "<br>" +
             "<strong>NFC：</strong>あり<br>" +
-            "<strong>案内：</strong>利用登録はこのまま進められます！※スマホ搭載機能はAndroid 12以上が対象です。";
+            "<strong>案内：</strong>利用登録はこのまま進められます！※スマホ搭載機能はAndroid 12以上が対象です。読取不可時は下の分岐ガイドラインを参照してください。";
         } else {
           badge.classList.add("ok");
           badge.textContent = "✨ ばっちり対応しています！（Android）";
@@ -331,7 +355,7 @@
             lockHeader +
             "<strong>OS目安：</strong>" + verText + "<br>" +
             "<strong>NFC：</strong>あり<br>" +
-            "<strong>案内：</strong>準備OK！このスマホでそのまま進められます。";
+            "<strong>案内：</strong>準備OK！このスマホでそのまま手続きを進められます。読取不可時は下の分岐ガイドラインを参照してください。";
         }
       } else {
         badge.classList.add("warn");
