@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- スマホ対応チェックツール v5.1 (汎用・画面ロック確認先頭行追加版) -->
+<!-- スマホ対応チェックツール v5.2 (詳細バージョン取得対応版) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>端末チェック v5.1（OS・NFC確認）</title>
+<title>端末チェック v5.2（OS・NFC確認）</title>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MN6JVGSD8K"></script>
 <script>
@@ -105,6 +105,15 @@
     color: #ffffff;
     border-color: #2563eb;
   }
+  .detail-box {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
   .note {
     font-size: 0.82rem;
     color: #4b5563;
@@ -117,7 +126,7 @@
 <div class="card">
   <div class="header-row">
     <h1>スマホ対応チェック</h1>
-    <span class="ver-tag">v5.1</span>
+    <span class="ver-tag">v5.2</span>
   </div>
   <div id="resultBadge" class="badge">判定中...</div>
   <div id="resultDetail" class="info-box"></div>
@@ -131,12 +140,13 @@
     </div>
   </div>
 
+  <div class="detail-box" id="preciseInfo">詳細バージョン情報：取得中...</div>
   <div class="note" id="uaInfo"></div>
 </div>
 
 <script>
 (function() {
-  const APP_VERSION = "v5.1";
+  const APP_VERSION = "v5.2";
   const ua = navigator.userAgent || "";
   const isDesktopModeMac = (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || /Macintosh/i.test(ua);
   const hasRealIPadToken = /iPad/i.test(ua);
@@ -144,7 +154,6 @@
   const isAppleTouchDevice = hasRealIPhoneToken || hasRealIPadToken || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
 
-  // iOS / iPadOS の表記ゆれ・バージョン抽出（ブラウザ報告値のため目安）
   let iosVerText = null;
   const osMatch = ua.match(/(?:CPU\s+(?:iPhone\s+)?OS|OS)\s+([0-9]+(?:_[0-9]+)*)/i);
   if (osMatch && isAppleTouchDevice) {
@@ -157,13 +166,60 @@
     if (m) androidVer = parseFloat(m[1]);
   }
 
-  // 古い機能の有無
   const supportsWebAuthn = typeof window.PublicKeyCredential !== "undefined";
   const supportsInert = "inert" in HTMLElement.prototype;
   const likelyLegacyApple = isAppleTouchDevice && (!supportsWebAuthn || !supportsInert);
 
   let androidNfcChoice = null;
   let screenLockChoice = null;
+  let highEntropySummary = "Client Hints非対応または取得不可（UAから判定）";
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function loadHighEntropyDetails() {
+    if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== "function") {
+      highEntropySummary = "Client Hints非対応ブラウザ（UA表記のみ）";
+      render();
+      return;
+    }
+    try {
+      const hints = await navigator.userAgentData.getHighEntropyValues([
+        "architecture",
+        "model",
+        "platform",
+        "platformVersion",
+        "fullVersionList"
+      ]);
+      const parts = [];
+      if (hints.platform) {
+        parts.push("OS: " + hints.platform + (hints.platformVersion ? " " + hints.platformVersion : ""));
+      }
+      if (hints.model) {
+        parts.push("機種モデル: " + hints.model);
+      }
+      if (hints.architecture) {
+        parts.push("アーキテクチャ: " + hints.architecture);
+      }
+      if (Array.isArray(hints.fullVersionList) && hints.fullVersionList.length > 0) {
+        const brands = hints.fullVersionList
+          .filter(b => !/Not.A.Brand/i.test(b.brand))
+          .map(b => b.brand + " " + b.version);
+        if (brands.length > 0) {
+          parts.push("ブラウザ詳細版: " + brands.join(" / "));
+        }
+      }
+      highEntropySummary = parts.length > 0 ? parts.join(" ｜ ") : "詳細値なし（UA表記のみ）";
+    } catch (e) {
+      highEntropySummary = "詳細取得スキップ（制限または非対応）";
+    }
+    render();
+  }
 
   function buildLockHeaderHtml() {
     const setCls = screenLockChoice === "set" ? "active" : "";
@@ -211,6 +267,7 @@
     const badge = document.getElementById("resultBadge");
     const detail = document.getElementById("resultDetail");
     const nfcPrompt = document.getElementById("nfcPrompt");
+    const preciseInfo = document.getElementById("preciseInfo");
     const uaInfo = document.getElementById("uaInfo");
     const lockHeader = buildLockHeaderHtml();
 
@@ -293,10 +350,12 @@
         "現在はパソコンやアプリ内ブラウザで開かれています。iPhoneの「Safari」またはAndroidの「Chrome」でQRコードを読み取ってください。";
     }
 
+    preciseInfo.innerHTML = "<strong>詳細バージョン情報：</strong><br>" + escapeHtml(highEntropySummary);
     uaInfo.textContent = "ツール " + APP_VERSION + " / 識別情報: " + ua;
   }
 
   render();
+  loadHighEntropyDetails();
 })();
 </script>
 </body>
