@@ -14,6 +14,15 @@
   gtag('config', 'G-MN6JVGSD8K');
 </script>
 <style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
     margin: 0;
@@ -21,9 +30,11 @@
     background: #f4f6f8;
     color: #1f2937;
     line-height: 1.6;
+    overflow-x: clip;
   }
   .card {
     max-width: 560px;
+    width: 100%;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 14px;
@@ -129,6 +140,7 @@
     margin-top: 10px;
     font-size: 0.85rem;
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   .note {
     font-size: 0.82rem;
@@ -151,8 +163,8 @@
     <strong>AndroidのNFC（カード読取）確認：</strong><br>
     端末の「設定」で<strong>NFC</strong>が有効か、または本体裏面に<strong>おサイフケータイマーク</strong>があるか確認してください。
     <div class="btn-group">
-      <button id="btnNfcYes" onclick="setNfc('yes')">NFCあり</button>
-      <button id="btnNfcNo" onclick="setNfc('no')">NFCなし / 不明</button>
+      <button type="button" id="btnNfcYes" onclick="setNfc('yes')">NFCあり</button>
+      <button type="button" id="btnNfcNo" onclick="setNfc('no')">NFCなし / 不明</button>
     </div>
     <div class="nfc-guide">
       <strong>【Android】マイナンバー読み取り不可 分岐ガイドライン</strong>
