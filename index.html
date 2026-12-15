@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- スマホ対応チェックツール v5.3 (詳細バージョン取得＋Android NFC読み取り不可分岐ガイドライン版) -->
+<!-- スマホ対応チェックツール v5.4 (Client Hints platformVersion反映＋Android NFC読み取り不可分岐ガイドライン版) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>端末チェック v5.3（OS・NFC確認）</title>
+<title>端末チェック v5.4（OS・NFC確認）</title>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MN6JVGSD8K"></script>
 <script>
@@ -154,7 +154,7 @@
 <div class="card">
   <div class="header-row">
     <h1>スマホ対応チェック</h1>
-    <span class="ver-tag">v5.3</span>
+    <span class="ver-tag">v5.4</span>
   </div>
   <div id="resultBadge" class="badge">判定中...</div>
   <div id="resultDetail" class="info-box"></div>
@@ -182,7 +182,7 @@
 
 <script>
 (function() {
-  const APP_VERSION = "v5.3";
+  const APP_VERSION = "v5.4";
   const ua = navigator.userAgent || "";
   const isDesktopModeMac = (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || /Macintosh/i.test(ua);
   const hasRealIPadToken = /iPad/i.test(ua);
@@ -197,9 +197,16 @@
   }
 
   let androidVer = null;
+  let androidVerSource = "none"; // "clientHints" | "ua" | "none"
+  let androidRawVerText = null;
+
   if (isAndroid) {
     const m = ua.match(/Android\s+([0-9]+(?:\.[0-9]+)?)/i);
-    if (m) androidVer = parseFloat(m[1]);
+    if (m) {
+      androidVer = parseFloat(m[1]);
+      androidRawVerText = m[1];
+      androidVerSource = "ua";
+    }
   }
 
   const supportsWebAuthn = typeof window.PublicKeyCredential !== "undefined";
@@ -208,7 +215,16 @@
 
   let androidNfcChoice = null;
   let screenLockChoice = null;
-  let highEntropySummary = "Client Hints非対応または取得不可（UAから判定）";
+  let highEntropySummary = "Client Hints確認中...";
+  let clientHintsChecked = false;
+
+  function parseVersionNumber(verStr) {
+    if (!verStr || typeof verStr !== "string") return null;
+    const match = verStr.trim().match(/^([0-9]+(?:\.[0-9]+)?)/);
+    if (!match) return null;
+    const num = parseFloat(match[1]);
+    return Number.isNaN(num) ? null : num;
+  }
 
   function escapeHtml(str) {
     return String(str)
@@ -221,6 +237,7 @@
   async function loadHighEntropyDetails() {
     if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== "function") {
       highEntropySummary = "Client Hints非対応ブラウザ（UA表記のみ）";
+      clientHintsChecked = true;
       render();
       return;
     }
@@ -232,6 +249,16 @@
         "platformVersion",
         "fullVersionList"
       ]);
+
+      if (hints.platform && /android/i.test(hints.platform) && hints.platformVersion) {
+        const parsedVer = parseVersionNumber(hints.platformVersion);
+        if (parsedVer !== null) {
+          androidVer = parsedVer;
+          androidRawVerText = String(hints.platformVersion);
+          androidVerSource = "clientHints";
+        }
+      }
+
       const parts = [];
       if (hints.platform) {
         parts.push("OS: " + hints.platform + (hints.platformVersion ? " " + hints.platformVersion : ""));
@@ -253,8 +280,10 @@
       highEntropySummary = parts.length > 0 ? parts.join(" ｜ ") : "詳細値なし（UA表記のみ）";
     } catch (e) {
       highEntropySummary = "詳細取得スキップ（制限または非対応）";
+    } finally {
+      clientHintsChecked = true;
+      render();
     }
-    render();
   }
 
   function buildLockHeaderHtml() {
@@ -299,6 +328,22 @@
     return "iOS端末（要確認）";
   }
 
+  function getAndroidVersionDisplay() {
+    if (!androidVer && !androidRawVerText) {
+      return "Android（バージョン不明）";
+    }
+    if (androidVerSource === "clientHints") {
+      return "Android " + androidRawVerText + "（Client Hints取得）";
+    }
+    if (!clientHintsChecked && androidVer === 10) {
+      return "Android 10（詳細バージョン確認中...）";
+    }
+    if (androidVer === 10) {
+      return "Android 10表記（UA固定化の可能性あり・要確認）";
+    }
+    return "Android " + (androidRawVerText || androidVer) + "（目安）";
+  }
+
   function render() {
     const badge = document.getElementById("resultBadge");
     const detail = document.getElementById("resultDetail");
@@ -334,30 +379,32 @@
       }
     } else if (isAndroid) {
       nfcPrompt.style.display = "block";
-      const verText = androidVer ? ("Android " + androidVer + "（目安）") : "Android（バージョン不明）";
+      const verText = getAndroidVersionDisplay();
+      const isConfirmedOldAndroid = (androidVer !== null && androidVer < 11) && (androidVerSource === "clientHints" || (clientHintsChecked && androidVerSource !== "ua"));
+
       if (androidNfcChoice === "no") {
         badge.classList.add("ng");
         badge.textContent = "【確認が必要です】NFC（カード読取）が見当たりません";
         detail.innerHTML =
           lockHeader +
-          "<strong>OS目安：</strong>" + verText + "<br>" +
+          "<strong>OS表示：</strong>" + verText + "<br>" +
           "<strong>NFC：</strong>なし / 未確認<br>" +
           "<strong>案内：</strong>読み取り不可時は下の分岐ガイドラインに沿って確認し、難しければOS・NFCの事実メモと家族との機種変更相談まで案内して責任者へ引き渡してください。";
-      } else if (androidVer !== null && androidVer < 11) {
+      } else if (isConfirmedOldAndroid) {
         badge.classList.add("warn");
         badge.textContent = "【確認しましょう】Androidのバージョンが古めです";
         detail.innerHTML =
           lockHeader +
-          "<strong>OS目安：</strong>" + verText + "<br>" +
+          "<strong>OS表示：</strong>" + verText + "<br>" +
           "<strong>NFC：</strong>" + (androidNfcChoice === "yes" ? "あり" : "未選択") + "<br>" +
           "<strong>案内：</strong>少し前のバージョンのため、OSアップデートやNFC読み取り可否を確認し、難しければOS・NFC事実メモと家族相談までクローズして引き渡してください。";
       } else if (androidNfcChoice === "yes") {
-        if (androidVer !== null && androidVer === 11) {
+        if (androidVer !== null && Math.floor(androidVer) === 11) {
           badge.classList.add("ok");
           badge.textContent = "👍 利用登録はばっちり対応しています！（Android 11）";
           detail.innerHTML =
             lockHeader +
-            "<strong>OS目安：</strong>" + verText + "<br>" +
+            "<strong>OS表示：</strong>" + verText + "<br>" +
             "<strong>NFC：</strong>あり<br>" +
             "<strong>案内：</strong>利用登録はこのまま進められます！※スマホ搭載機能はAndroid 12以上が対象です。読取不可時は下の分岐ガイドラインを参照してください。";
         } else {
@@ -365,7 +412,7 @@
           badge.textContent = "✨ ばっちり対応しています！（Android）";
           detail.innerHTML =
             lockHeader +
-            "<strong>OS目安：</strong>" + verText + "<br>" +
+            "<strong>OS表示：</strong>" + verText + "<br>" +
             "<strong>NFC：</strong>あり<br>" +
             "<strong>案内：</strong>準備OK！このスマホでそのまま手続きを進められます。読取不可時は下の分岐ガイドラインを参照してください。";
         }
@@ -374,7 +421,7 @@
         badge.textContent = "【あと一歩】下の「NFC」ボタンを選んでください";
         detail.innerHTML =
           lockHeader +
-          "<strong>OS目安：</strong>" + verText + "<br>" +
+          "<strong>OS表示：</strong>" + verText + "<br>" +
           "<strong>NFC：</strong>下の「NFCあり」「NFCなし / 不明」をタップすると判定が完了します。";
       }
     } else {
