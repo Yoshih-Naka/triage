@@ -1,445 +1,451 @@
 <!DOCTYPE html>
-<!-- スマホ対応チェックツール v5.4 (Client Hints platformVersion反映＋Android NFC読み取り不可分岐ガイドライン版) -->
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>端末チェック v5.4（OS・NFC確認）</title>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-MN6JVGSD8K"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-MN6JVGSD8K');
-</script>
-<style>
-  *, *::before, *::after {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>端末チェックツール v5.4</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .header-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    .ver-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+    .btn-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-secondary {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+    #resultBox {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .check-row:last-child {
+      margin-bottom: 0;
+    }
+    .check-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #0f172a;
+    }
+    .check-detail {
+      font-size: 0.85rem;
+      color: #334155;
+      margin-top: 2px;
+    }
+    .status-pill {
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+    }
+    .row-ok {
+      background: #dcfce7;
+      border: 2px solid #86efac;
+      border-left: 5px solid #22c55e;
+    }
+    .row-ok .status-pill {
+      color: #166534;
+      border: 1px solid #22c55e;
+    }
 
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
+    /* 要確認（NG）用：赤枠＋動くアニメーション */
+    @keyframes redAlertPulse {
+      0%, 100% {
+        border-color: #ef4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
+        transform: translateX(0);
+      }
+      15% {
+        transform: translateX(-3px);
+      }
+      30% {
+        transform: translateX(3px);
+      }
+      45% {
+        transform: translateX(-2px);
+      }
+      60% {
+        border-color: #dc2626;
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+        transform: translateX(0);
+      }
+    }
 
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
-    margin: 0;
-    padding: 20px;
-    background: #f4f6f8;
-    color: #1f2937;
-    line-height: 1.6;
-    overflow-x: clip;
-  }
-  .card {
-    max-width: 560px;
-    width: 100%;
-    margin: 0 auto;
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-  }
-  .header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 12px;
-    gap: 8px;
-  }
-  h1 {
-    font-size: 1.35rem;
-    margin: 0;
-  }
-  .ver-tag {
-    font-size: 0.8rem;
-    font-weight: bold;
-    color: #4b5563;
-    background: #e5e7eb;
-    padding: 2px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .badge {
-    display: inline-block;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-weight: bold;
-    font-size: 1.15rem;
-    margin-bottom: 14px;
-  }
-  .ok { background: #dcfce7; color: #166534; border: 2px solid #22c55e; }
-  .warn { background: #fef9c3; color: #854d0e; border: 2px solid #eab308; }
-  .ng { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
-  .info-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin: 14px 0;
-    font-size: 0.95rem;
-  }
-  .lock-gate {
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-  }
-  .lock-status {
-    margin-top: 8px;
-    font-size: 0.9rem;
-    font-weight: bold;
-    color: #1e3a8a;
-  }
-  .nfc-guide {
-    background: #fffbeb;
-    border: 1px solid #fcd34d;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 10px;
-    font-size: 0.88rem;
-    color: #78350f;
-  }
-  .nfc-guide ol {
-    margin: 6px 0 0 0;
-    padding-left: 18px;
-  }
-  .nfc-guide li {
-    margin-bottom: 4px;
-  }
-  .btn-group {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-  }
-  button {
-    flex: 1;
-    min-width: 120px;
-    padding: 10px 12px;
-    font-size: 0.95rem;
-    font-weight: bold;
-    border-radius: 8px;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #111827;
-    cursor: pointer;
-  }
-  button.active {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-  }
-  .detail-box {
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 10px;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-  .note {
-    font-size: 0.82rem;
-    color: #4b5563;
-    margin-top: 14px;
-    word-break: break-all;
-  }
-</style>
+    .row-alert {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      border-left: 6px solid #dc2626;
+      animation: redAlertPulse 1.8s ease-in-out infinite;
+    }
+    .row-alert .check-title {
+      color: #991b1b;
+    }
+    .row-alert .status-pill {
+      color: #b91c1c;
+      background: #ffffff;
+      border: 1.5px solid #ef4444;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .row-alert {
+        animation: none;
+        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+      }
+    }
+
+    .row-info {
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+      border-left: 5px solid #3b82f6;
+    }
+    .row-info .status-pill {
+      color: #1d4ed8;
+      border: 1px solid #3b82f6;
+    }
+    .raw-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: #475569;
+      word-break: break-all;
+    }
+    .footer-note {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #475569;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
-<div class="card">
-  <div class="header-row">
-    <h1>スマホ対応チェック</h1>
-    <span class="ver-tag">v5.4</span>
-  </div>
-  <div id="resultBadge" class="badge">判定中...</div>
-  <div id="resultDetail" class="info-box"></div>
-
-  <div id="nfcPrompt" class="info-box" style="display:none;">
-    <strong>AndroidのNFC（カード読取）確認：</strong><br>
-    端末の「設定」で<strong>NFC</strong>が有効か、または本体裏面に<strong>おサイフケータイマーク</strong>があるか確認してください。
-    <div class="btn-group">
-      <button type="button" id="btnNfcYes" onclick="setNfc('yes')">NFCあり</button>
-      <button type="button" id="btnNfcNo" onclick="setNfc('no')">NFCなし / 不明</button>
+  <div class="container">
+    <div class="header-card">
+      <div class="header-top">
+        <h1 class="title">端末チェックツール</h1>
+        <span class="ver-badge">v5.4</span>
+      </div>
+      <p class="subtitle">
+        ばっちりです — ブラウザ確認・Android OS捕捉（Client Hints対応）・NFC目安をまとめて確認します。
+      </p>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="recheckBtn">再チェックを実行</button>
+        <button type="button" class="btn-secondary" id="toggleRawBtn">UA / Client Hints 詳細を表示</button>
+      </div>
     </div>
-    <div class="nfc-guide">
-      <strong>【Android】マイナンバー読み取り不可 分岐ガイドライン</strong>
-      <ol>
-        <li><strong>物理・環境を先に外す：</strong>手帳型ケースを外し、金属机を避け、平らな場所に置いたカードの上にスマホを重ねてゆっくり位置をずらす（OSや機種でアンテナ位置・仕様差あり）。</li>
-        <li><strong>オン／オフ確認：</strong>クイック設定タイルがあればオフ→オンを1回だけ試す。タイルがない・反応しない場合は「設定 ＞ 接続済みのデバイス（または端末接続）＞ 接続の設定 ＞ NFC」を確認（深追いはしない）。</li>
-        <li><strong>不可ならクローズ＆引き渡し：</strong>読み取り不可が続く場合は粘らず、<strong>OS・NFCの事実メモ</strong>と<strong>ご家族との機種変更相談</strong>まで案内して責任者へ引き渡す。</li>
-      </ol>
+
+    <!-- 判定ボックス（一番上にブラウザ確認行を配置） -->
+    <div id="resultBox">
+      <div id="browserCheckContainer"></div>
+      <div id="osCheckContainer"></div>
+      <div id="nfcGuideContainer"></div>
+
+      <div id="rawDetails" class="raw-box" style="display:none;"></div>
     </div>
+
+    <p class="footer-note">
+      ※ Android 11以降でUA Reductionが効いている場合、Chromium Client Hints（platformVersion）から実バージョンを捕捉します。
+    </p>
   </div>
 
-  <div class="detail-box" id="preciseInfo">詳細バージョン情報：取得中...</div>
-  <div class="note" id="uaInfo"></div>
-</div>
+  <script>
+    function detectBrowserInfo(ua) {
+      const safeUa = ua || "";
 
-<script>
-(function() {
-  const APP_VERSION = "v5.4";
-  const ua = navigator.userAgent || "";
-  const isDesktopModeMac = (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || /Macintosh/i.test(ua);
-  const hasRealIPadToken = /iPad/i.test(ua);
-  const hasRealIPhoneToken = /iPhone|iPod/i.test(ua);
-  const isAppleTouchDevice = hasRealIPhoneToken || hasRealIPadToken || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(ua);
+      const isInApp =
+        /Line\//i.test(safeUa) ||
+        /\bwv\b/i.test(safeUa) ||
+        (/Android/i.test(safeUa) && /Version\/[\d.]+.*Chrome/i.test(safeUa));
 
-  let iosVerText = null;
-  const osMatch = ua.match(/(?:CPU\s+(?:iPhone\s+)?OS|OS)\s+([0-9]+(?:_[0-9]+)*)/i);
-  if (osMatch && isAppleTouchDevice) {
-    iosVerText = osMatch[1].replace(/_/g, ".");
-  }
+      const isChrome =
+        !isInApp &&
+        (/Chrome\/[\d.]+/i.test(safeUa) || /CriOS\/[\d.]+/i.test(safeUa)) &&
+        !/EdgA?\/|OPR\/|SamsungBrowser\//i.test(safeUa);
 
-  let androidVer = null;
-  let androidVerSource = "none"; // "clientHints" | "ua" | "none"
-  let androidRawVerText = null;
+      const isSafari =
+        !isInApp &&
+        /Safari\/[\d.]+/i.test(safeUa) &&
+        !/Chrome\/|CriOS\/|FxiOS\/|Edg|OPR|Android/i.test(safeUa);
 
-  if (isAndroid) {
-    const m = ua.match(/Android\s+([0-9]+(?:\.[0-9]+)?)/i);
-    if (m) {
-      androidVer = parseFloat(m[1]);
-      androidRawVerText = m[1];
-      androidVerSource = "ua";
+      if (isInApp) {
+        return {
+          ok: false,
+          status: "要確認（アプリ内）",
+          detail: "LINEやアプリ内ブラウザの可能性があります。右上/右下のメニューから Safari または Chrome で開いてください。"
+        };
+      }
+      if (isChrome) {
+        return {
+          ok: true,
+          status: "OK（Chrome）",
+          detail: "Chrome で開いています。ばっちりです。"
+        };
+      }
+      if (isSafari) {
+        return {
+          ok: true,
+          status: "OK（Safari）",
+          detail: "Safari で開いています。ばっちりです。"
+        };
+      }
+      return {
+        ok: false,
+        status: "要確認（別ブラウザ）",
+        detail: "Safari / Chrome 以外のブラウザの可能性があります。必要に応じて Safari または Chrome へ切り替えてください。"
+      };
     }
-  }
 
-  const supportsWebAuthn = typeof window.PublicKeyCredential !== "undefined";
-  const supportsInert = "inert" in HTMLElement.prototype;
-  const likelyLegacyApple = isAppleTouchDevice && (!supportsWebAuthn || !supportsInert);
-
-  let androidNfcChoice = null;
-  let screenLockChoice = null;
-  let highEntropySummary = "Client Hints確認中...";
-  let clientHintsChecked = false;
-
-  function parseVersionNumber(verStr) {
-    if (!verStr || typeof verStr !== "string") return null;
-    const match = verStr.trim().match(/^([0-9]+(?:\.[0-9]+)?)/);
-    if (!match) return null;
-    const num = parseFloat(match[1]);
-    return Number.isNaN(num) ? null : num;
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  async function loadHighEntropyDetails() {
-    if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== "function") {
-      highEntropySummary = "Client Hints非対応ブラウザ（UA表記のみ）";
-      clientHintsChecked = true;
-      render();
-      return;
+    function parseAndroidVersionFromUa(ua) {
+      const m = /Android\s+([0-9]+(?:\.[0-9]+)*)/i.exec(ua || "");
+      return m ? m[1] : null;
     }
-    try {
-      const hints = await navigator.userAgentData.getHighEntropyValues([
-        "architecture",
-        "model",
-        "platform",
-        "platformVersion",
-        "fullVersionList"
-      ]);
 
-      if (hints.platform && /android/i.test(hints.platform) && hints.platformVersion) {
-        const parsedVer = parseVersionNumber(hints.platformVersion);
-        if (parsedVer !== null) {
-          androidVer = parsedVer;
-          androidRawVerText = String(hints.platformVersion);
-          androidVerSource = "clientHints";
+    function parseMajorFromPlatformVersion(platformVersion) {
+      if (!platformVersion) return null;
+      const parts = String(platformVersion).split(".");
+      const major = parseInt(parts[0], 10);
+      if (Number.isNaN(major)) return null;
+      return major > 0 ? String(major) : null;
+    }
+
+    async function detectOsInfo(ua) {
+      const safeUa = ua || "";
+
+      if (/iPhone|iPad|iPod/i.test(safeUa)) {
+        const iosMatch = /OS\s+([0-9_]+)/i.exec(safeUa);
+        const iosVer = iosMatch ? iosMatch[1].replace(/_/g, ".") : "不明";
+        return {
+          ok: true,
+          status: `iOS ${iosVer}`,
+          detail: "iOS 端末を検出しました（Safariでのマイナカード読取は高速です）。",
+          chData: null
+        };
+      }
+
+      if (/Android/i.test(safeUa)) {
+        const uaVer = parseAndroidVersionFromUa(safeUa);
+        let chVersion = null;
+        let chModel = "";
+        let chData = null;
+
+        if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
+          try {
+            chData = await navigator.userAgentData.getHighEntropyValues([
+              "platform",
+              "platformVersion",
+              "model"
+            ]);
+            chVersion = parseMajorFromPlatformVersion(chData.platformVersion);
+            chModel = chData.model ? ` / 機種: ${chData.model}` : "";
+          } catch (err) {
+            chData = { error: String(err) };
+          }
         }
-      }
 
-      const parts = [];
-      if (hints.platform) {
-        parts.push("OS: " + hints.platform + (hints.platformVersion ? " " + hints.platformVersion : ""));
-      }
-      if (hints.model) {
-        parts.push("機種モデル: " + hints.model);
-      }
-      if (hints.architecture) {
-        parts.push("アーキテクチャ: " + hints.architecture);
-      }
-      if (Array.isArray(hints.fullVersionList) && hints.fullVersionList.length > 0) {
-        const brands = hints.fullVersionList
-          .filter(b => !/Not.A.Brand/i.test(b.brand))
-          .map(b => b.brand + " " + b.version);
-        if (brands.length > 0) {
-          parts.push("ブラウザ詳細版: " + brands.join(" / "));
+        if (chVersion) {
+          const isReduced = uaVer === "10" && chVersion !== "10";
+          return {
+            ok: true,
+            status: `Android ${chVersion}`,
+            detail: isReduced
+              ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel}。`
+              : `Client Hints から Android ${chVersion} を確認しました${chModel}。`,
+            chData
+          };
         }
-      }
-      highEntropySummary = parts.length > 0 ? parts.join(" ｜ ") : "詳細値なし（UA表記のみ）";
-    } catch (e) {
-      highEntropySummary = "詳細取得スキップ（制限または非対応）";
-    } finally {
-      clientHintsChecked = true;
-      render();
-    }
-  }
 
-  function buildLockHeaderHtml() {
-    const setCls = screenLockChoice === "set" ? "active" : "";
-    const unsetCls = screenLockChoice === "unset" ? "active" : "";
-    let statusMsg = "画面ロックの申告：未選択（そのままでも進められます）";
-    if (screenLockChoice === "set") {
-      statusMsg = "画面ロック：設定済み（そのまま利用できます）";
-    } else if (screenLockChoice === "unset") {
-      statusMsg = "画面ロック：未設定（手続きの前にパスコード等の設定をご案内ください）";
-    }
-    return (
-      '<div class="lock-gate">' +
-        '<div><strong>画面ロック確認：</strong>パスコード、顔認証、指紋、PINコードはどれか設定していますか？</div>' +
-        '<div class="btn-group">' +
-          '<button type="button" id="btnLockSet" class="' + setCls + '" onclick="setScreenLock(\'set\')">設定している</button>' +
-          '<button type="button" id="btnLockUnset" class="' + unsetCls + '" onclick="setScreenLock(\'unset\')">まだ／これから設定</button>' +
-        '</div>' +
-        '<div class="lock-status">' + statusMsg + '</div>' +
-      '</div>'
-    );
-  }
-
-  window.setScreenLock = function(val) {
-    screenLockChoice = (screenLockChoice === val) ? null : val;
-    render();
-  };
-
-  window.setNfc = function(val) {
-    androidNfcChoice = val;
-    document.getElementById("btnNfcYes").classList.toggle("active", val === "yes");
-    document.getElementById("btnNfcNo").classList.toggle("active", val === "no");
-    render();
-  };
-
-  function getAppleLabel() {
-    if (hasRealIPadToken) return "iPad（PC版表示の可能性あり・要確認）";
-    if (isDesktopModeMac && navigator.maxTouchPoints > 1) {
-      return "iPhoneまたはiPad（デスクトップ表示／タッチ端末・要確認）";
-    }
-    if (hasRealIPhoneToken) return "iPhone";
-    return "iOS端末（要確認）";
-  }
-
-  function getAndroidVersionDisplay() {
-    if (!androidVer && !androidRawVerText) {
-      return "Android（バージョン不明）";
-    }
-    if (androidVerSource === "clientHints") {
-      return "Android " + androidRawVerText + "（Client Hints取得）";
-    }
-    if (!clientHintsChecked && androidVer === 10) {
-      return "Android 10（詳細バージョン確認中...）";
-    }
-    if (androidVer === 10) {
-      return "Android 10表記（UA固定化の可能性あり・要確認）";
-    }
-    return "Android " + (androidRawVerText || androidVer) + "（目安）";
-  }
-
-  function render() {
-    const badge = document.getElementById("resultBadge");
-    const detail = document.getElementById("resultDetail");
-    const nfcPrompt = document.getElementById("nfcPrompt");
-    const preciseInfo = document.getElementById("preciseInfo");
-    const uaInfo = document.getElementById("uaInfo");
-    const lockHeader = buildLockHeaderHtml();
-
-    badge.className = "badge";
-
-    if (isAppleTouchDevice) {
-      nfcPrompt.style.display = "none";
-      const deviceLabel = getAppleLabel();
-      const verDisp = iosVerText ? ("iOS / iPadOS " + iosVerText + "（目安）") : "バージョン非表示・目安確認";
-
-      if (likelyLegacyApple) {
-        badge.classList.add("warn");
-        badge.textContent = "【確認しましょう】OS・表示設定のチェック";
-        detail.innerHTML =
-          lockHeader +
-          "<strong>端末種別：</strong>" + deviceLabel + "<br>" +
-          "<strong>OS目安：</strong>" + verDisp + "<br>" +
-          "<strong>案内：</strong>少し前のバージョンの可能性があります。「設定 ＞ 一般 ＞ 情報 / ソフトウェアアップデート」と、Safariの「AA / 表示」からモバイル表示になっているか一緒に確認しましょう。";
-      } else {
-        badge.classList.add("ok");
-        badge.textContent = "✨ ばっちり対応しています！（iPhone / iOS）";
-        detail.innerHTML =
-          lockHeader +
-          "<strong>端末種別：</strong>" + deviceLabel + "<br>" +
-          "<strong>OS目安：</strong>" + verDisp + "<br>" +
-          "<strong>NFC（読取機能）：</strong>iPhone 7以降であれば搭載されています<br>" +
-          "<strong>案内：</strong>準備OK！このスマホでそのまま手続きを進められます。（必要に応じて「設定 ＞ 一般 ＞ 情報」で正確なiOSバージョンも確認できます）";
-      }
-    } else if (isAndroid) {
-      nfcPrompt.style.display = "block";
-      const verText = getAndroidVersionDisplay();
-      const isConfirmedOldAndroid = (androidVer !== null && androidVer < 11) && (androidVerSource === "clientHints" || (clientHintsChecked && androidVerSource !== "ua"));
-
-      if (androidNfcChoice === "no") {
-        badge.classList.add("ng");
-        badge.textContent = "【確認が必要です】NFC（カード読取）が見当たりません";
-        detail.innerHTML =
-          lockHeader +
-          "<strong>OS表示：</strong>" + verText + "<br>" +
-          "<strong>NFC：</strong>なし / 未確認<br>" +
-          "<strong>案内：</strong>読み取り不可時は下の分岐ガイドラインに沿って確認し、難しければOS・NFCの事実メモと家族との機種変更相談まで案内して責任者へ引き渡してください。";
-      } else if (isConfirmedOldAndroid) {
-        badge.classList.add("warn");
-        badge.textContent = "【確認しましょう】Androidのバージョンが古めです";
-        detail.innerHTML =
-          lockHeader +
-          "<strong>OS表示：</strong>" + verText + "<br>" +
-          "<strong>NFC：</strong>" + (androidNfcChoice === "yes" ? "あり" : "未選択") + "<br>" +
-          "<strong>案内：</strong>少し前のバージョンのため、OSアップデートやNFC読み取り可否を確認し、難しければOS・NFC事実メモと家族相談までクローズして引き渡してください。";
-      } else if (androidNfcChoice === "yes") {
-        if (androidVer !== null && Math.floor(androidVer) === 11) {
-          badge.classList.add("ok");
-          badge.textContent = "👍 利用登録はばっちり対応しています！（Android 11）";
-          detail.innerHTML =
-            lockHeader +
-            "<strong>OS表示：</strong>" + verText + "<br>" +
-            "<strong>NFC：</strong>あり<br>" +
-            "<strong>案内：</strong>利用登録はこのまま進められます！※スマホ搭載機能はAndroid 12以上が対象です。読取不可時は下の分岐ガイドラインを参照してください。";
-        } else {
-          badge.classList.add("ok");
-          badge.textContent = "✨ ばっちり対応しています！（Android）";
-          detail.innerHTML =
-            lockHeader +
-            "<strong>OS表示：</strong>" + verText + "<br>" +
-            "<strong>NFC：</strong>あり<br>" +
-            "<strong>案内：</strong>準備OK！このスマホでそのまま手続きを進められます。読取不可時は下の分岐ガイドラインを参照してください。";
+        if (uaVer) {
+          return {
+            ok: true,
+            status: `Android ${uaVer}`,
+            detail:
+              uaVer === "10"
+                ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel}。`
+                : `UAから Android ${uaVer} を確認しました${chModel}。`,
+            chData
+          };
         }
-      } else {
-        badge.classList.add("warn");
-        badge.textContent = "【あと一歩】下の「NFC」ボタンを選んでください";
-        detail.innerHTML =
-          lockHeader +
-          "<strong>OS表示：</strong>" + verText + "<br>" +
-          "<strong>NFC：</strong>下の「NFCあり」「NFCなし / 不明」をタップすると判定が完了します。";
+
+        return {
+          ok: false,
+          status: "Android（要確認）",
+          detail: "Android 端末ですが OS バージョンを特定できませんでした。",
+          chData
+        };
       }
-    } else {
-      nfcPrompt.style.display = "none";
-      badge.classList.add("warn");
-      badge.textContent = "【お願い】スマホの標準ブラウザで開いてください";
-      detail.innerHTML =
-        lockHeader +
-        "現在はパソコンやアプリ内ブラウザで開かれています。iPhoneの「Safari」またはAndroidの「Chrome」でQRコードを読み取ってください。";
+
+      if (/Windows/i.test(safeUa)) {
+        return { ok: true, status: "Windows", detail: "Windows 環境を検出しました。", chData: null };
+      }
+      if (/Macintosh|Mac OS X/i.test(safeUa)) {
+        return { ok: true, status: "macOS", detail: "macOS 環境を検出しました。", chData: null };
+      }
+
+      return {
+        ok: false,
+        status: "OS不明（要確認）",
+        detail: "OS 情報を自動判別できませんでした。端末設定からご確認ください。",
+        chData: null
+      };
     }
 
-    preciseInfo.innerHTML = "<strong>詳細バージョン情報：</strong><br>" + escapeHtml(highEntropySummary);
-    uaInfo.textContent = "ツール " + APP_VERSION + " / 識別情報: " + ua;
-  }
+    async function runAllChecks() {
+      const ua = navigator.userAgent || "";
+      const browserInfo = detectBrowserInfo(ua);
+      const osInfo = await detectOsInfo(ua);
 
-  render();
-  loadHighEntropyDetails();
-})();
-</script>
+      // 1. 判定ボックス一番上：ブラウザ確認行
+      const browserEl = document.getElementById("browserCheckContainer");
+      browserEl.innerHTML = `
+        <div class="check-row ${browserInfo.ok ? "row-ok" : "row-alert"}">
+          <div>
+            <div class="check-title">① ブラウザが Safari / Chrome になっているか確認</div>
+            <div class="check-detail">${browserInfo.detail}</div>
+          </div>
+          <span class="status-pill">${browserInfo.status}</span>
+        </div>
+      `;
+
+      // 2. OS 判定行（Android Client Hints 補正対応）
+      const osEl = document.getElementById("osCheckContainer");
+      osEl.innerHTML = `
+        <div class="check-row ${osInfo.ok ? "row-ok" : "row-alert"}">
+          <div>
+            <div class="check-title">② OS バージョン確認（Android Client Hints 補正）</div>
+            <div class="check-detail">${osInfo.detail}</div>
+          </div>
+          <span class="status-pill">${osInfo.status}</span>
+        </div>
+      `;
+
+      // 3. 現場運用メモ行
+      const nfcEl = document.getElementById("nfcGuideContainer");
+      const isAndroid = /Android/i.test(ua);
+      nfcEl.innerHTML = `
+        <div class="check-row row-info">
+          <div>
+            <div class="check-title">③ カード読取・進行メモ</div>
+            <div class="check-detail">
+              ${
+                isAndroid
+                  ? "Android はケースを外し、机に置いて動かさず5秒待つと認識しやすくなります。"
+                  : "Safari / Chrome で開いているか確認し、画面の案内に沿って進めてください。"
+              }
+            </div>
+          </div>
+          <span class="status-pill">${isAndroid ? "Android目安" : "標準案内"}</span>
+        </div>
+      `;
+
+      // 詳細情報（UA / Client Hints）
+      const rawEl = document.getElementById("rawDetails");
+      rawEl.innerHTML = `
+        <div><strong>User-Agent:</strong> ${escapeHtml(ua)}</div>
+        <div style="margin-top:6px;"><strong>Client Hints:</strong> ${escapeHtml(JSON.stringify(osInfo.chData))}</div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("recheckBtn").addEventListener("click", runAllChecks);
+    document.getElementById("toggleRawBtn").addEventListener("click", () => {
+      const rawEl = document.getElementById("rawDetails");
+      rawEl.style.display = rawEl.style.display === "none" ? "block" : "none";
+    });
+
+    document.addEventListener("DOMContentLoaded", runAllChecks);
+  </script>
 </body>
 </html>
