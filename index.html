@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>端末チェックツール v5.4</title>
+  <title>端末チェックツール v5.5</title>
   <style>
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      padding: 20px 14px 40px;
+      padding: 18px 14px 44px;
       background: #f1f5f9;
       color: #0f172a;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-      line-height: 1.6;
+      line-height: 1.55;
     }
     .container {
       max-width: 680px;
@@ -24,8 +24,8 @@
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
     .header-top {
@@ -37,7 +37,7 @@
     }
     .title {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
     }
     .ver-badge {
@@ -50,11 +50,11 @@
     }
     .subtitle {
       margin: 6px 0 0;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #475569;
     }
     .btn-row {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
@@ -78,18 +78,76 @@
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 10px 14px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
     }
     .btn-secondary:hover {
       background: #f1f5f9;
     }
+
+    /* 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン表示 */
+    .hero-banner {
+      text-align: center;
+      border-radius: 16px;
+      padding: 22px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .hero-ok {
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+      border: 3px solid #16a34a;
+      color: #14532d;
+    }
+    .hero-alert {
+      background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+      border: 3px solid #dc2626;
+      color: #7f1d1d;
+    }
+    .hero-main-msg {
+      font-size: clamp(2rem, 8vw, 3.1rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      margin: 0;
+    }
+    .hero-sub-msg {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .os-mega-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid rgba(15, 23, 42, 0.14);
+    }
+    .os-mega-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #475569;
+      letter-spacing: 0.04em;
+    }
+    .os-mega-value {
+      font-size: clamp(1.75rem, 6.8vw, 2.6rem);
+      font-weight: 900;
+      line-height: 1.2;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .os-mega-meta {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 4px;
+    }
+
     #resultBox {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
     }
     .check-row {
@@ -105,22 +163,26 @@
       margin-bottom: 0;
     }
     .check-title {
-      font-weight: 700;
-      font-size: 0.96rem;
+      font-weight: 800;
+      font-size: 0.98rem;
       color: #0f172a;
     }
     .check-detail {
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       color: #334155;
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .status-pill {
       white-space: nowrap;
-      font-weight: 700;
-      font-size: 0.82rem;
-      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 6px 12px;
       border-radius: 999px;
       background: #ffffff;
+    }
+    .os-pill-large {
+      font-size: 1.15rem;
+      padding: 8px 14px;
     }
     .row-ok {
       background: #dcfce7;
@@ -129,7 +191,7 @@
     }
     .row-ok .status-pill {
       color: #166534;
-      border: 1px solid #22c55e;
+      border: 1.5px solid #22c55e;
     }
 
     /* 要確認（NG）用：赤枠＋動くアニメーション */
@@ -184,7 +246,7 @@
     }
     .row-info .status-pill {
       color: #1d4ed8;
-      border: 1px solid #3b82f6;
+      border: 1.5px solid #3b82f6;
     }
     .raw-box {
       margin-top: 14px;
@@ -198,7 +260,7 @@
     }
     .footer-note {
       margin-top: 14px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #475569;
       text-align: center;
     }
@@ -209,10 +271,10 @@
     <div class="header-card">
       <div class="header-top">
         <h1 class="title">端末チェックツール</h1>
-        <span class="ver-badge">v5.4</span>
+        <span class="ver-badge">v5.5</span>
       </div>
       <p class="subtitle">
-        ばっちりです — ブラウザ確認・Android OS捕捉（Client Hints対応）・NFC目安をまとめて確認します。
+        ブラウザ確認・OSバージョン大きく表示（Android Client Hints対応）・カード読取目安を確認します。
       </p>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="recheckBtn">再チェックを実行</button>
@@ -220,7 +282,10 @@
       </div>
     </div>
 
-    <!-- 判定ボックス（一番上にブラウザ確認行を配置） -->
+    <!-- 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン -->
+    <div id="heroBannerContainer"></div>
+
+    <!-- 判定ボックス -->
     <div id="resultBox">
       <div id="browserCheckContainer"></div>
       <div id="osCheckContainer"></div>
@@ -303,7 +368,8 @@
         return {
           ok: true,
           status: `iOS ${iosVer}`,
-          detail: "iOS 端末を検出しました（Safariでのマイナカード読取は高速です）。",
+          meta: "iPhone / iPad（Safariでの読取もスムーズです）",
+          detail: "iOS 端末を検出しました。",
           chData: null
         };
       }
@@ -322,7 +388,7 @@
               "model"
             ]);
             chVersion = parseMajorFromPlatformVersion(chData.platformVersion);
-            chModel = chData.model ? ` / 機種: ${chData.model}` : "";
+            chModel = chData.model ? `機種: ${chData.model}` : "";
           } catch (err) {
             chData = { error: String(err) };
           }
@@ -333,9 +399,10 @@
           return {
             ok: true,
             status: `Android ${chVersion}`,
+            meta: chModel || "Client Hints から取得",
             detail: isReduced
-              ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel}。`
-              : `Client Hints から Android ${chVersion} を確認しました${chModel}。`,
+              ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel ? " / " + chModel : ""}。`
+              : `Client Hints から Android ${chVersion} を確認しました${chModel ? " / " + chModel : ""}。`,
             chData
           };
         }
@@ -344,10 +411,11 @@
           return {
             ok: true,
             status: `Android ${uaVer}`,
+            meta: chModel || (uaVer === "10" ? "UA表記（要確認）" : "UAから取得"),
             detail:
               uaVer === "10"
-                ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel}。`
-                : `UAから Android ${uaVer} を確認しました${chModel}。`,
+                ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel ? " / " + chModel : ""}。`
+                : `UAから Android ${uaVer} を確認しました${chModel ? " / " + chModel : ""}。`,
             chData
           };
         }
@@ -355,21 +423,35 @@
         return {
           ok: false,
           status: "Android（要確認）",
+          meta: chModel || "OSバージョン特定不可",
           detail: "Android 端末ですが OS バージョンを特定できませんでした。",
           chData
         };
       }
 
       if (/Windows/i.test(safeUa)) {
-        return { ok: true, status: "Windows", detail: "Windows 環境を検出しました。", chData: null };
+        return {
+          ok: true,
+          status: "Windows",
+          meta: "PC環境",
+          detail: "Windows 環境を検出しました。",
+          chData: null
+        };
       }
       if (/Macintosh|Mac OS X/i.test(safeUa)) {
-        return { ok: true, status: "macOS", detail: "macOS 環境を検出しました。", chData: null };
+        return {
+          ok: true,
+          status: "macOS",
+          meta: "Mac環境",
+          detail: "macOS 環境を検出しました。",
+          chData: null
+        };
       }
 
       return {
         ok: false,
         status: "OS不明（要確認）",
+        meta: "端末設定を確認してください",
         detail: "OS 情報を自動判別できませんでした。端末設定からご確認ください。",
         chData: null
       };
@@ -379,6 +461,23 @@
       const ua = navigator.userAgent || "";
       const browserInfo = detectBrowserInfo(ua);
       const osInfo = await detectOsInfo(ua);
+      const allOk = browserInfo.ok && osInfo.ok;
+
+      // 0. 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン
+      const heroEl = document.getElementById("heroBannerContainer");
+      heroEl.innerHTML = `
+        <div class="hero-banner ${allOk ? "hero-ok" : "hero-alert"}">
+          <p class="hero-main-msg">${allOk ? "ばっちりです!!!" : "要確認があります！"}</p>
+          <div class="hero-sub-msg">
+            ${allOk ? "そのまま手続きを進められます" : "下の赤枠の項目を確認してください"}
+          </div>
+          <div class="os-mega-box">
+            <div class="os-mega-label">検出された OS バージョン</div>
+            <div class="os-mega-value">${escapeHtml(osInfo.status)}</div>
+            <div class="os-mega-meta">${escapeHtml(osInfo.meta)}</div>
+          </div>
+        </div>
+      `;
 
       // 1. 判定ボックス一番上：ブラウザ確認行
       const browserEl = document.getElementById("browserCheckContainer");
@@ -400,7 +499,7 @@
             <div class="check-title">② OS バージョン確認（Android Client Hints 補正）</div>
             <div class="check-detail">${osInfo.detail}</div>
           </div>
-          <span class="status-pill">${osInfo.status}</span>
+          <span class="status-pill os-pill-large">${osInfo.status}</span>
         </div>
       `;
 
