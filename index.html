@@ -86,7 +86,7 @@
       background: #f1f5f9;
     }
 
-    /* 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン表示 */
+    /* 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン */
     .hero-banner {
       text-align: center;
       border-radius: 16px;
@@ -120,7 +120,7 @@
       margin-top: 14px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 2px solid rgba(15, 23, 42, 0.14);
     }
     .os-mega-label {
@@ -137,7 +137,7 @@
       margin-top: 2px;
     }
     .os-mega-meta {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: #334155;
       margin-top: 4px;
@@ -274,7 +274,7 @@
         <span class="ver-badge">v5.5</span>
       </div>
       <p class="subtitle">
-        ブラウザ確認・OSバージョン大きく表示（Android Client Hints対応）・カード読取目安を確認します。
+        ブラウザ確認・OSバージョン大きく表示（Android Client Hints / iOS詳細）・カード読取目安を確認します。
       </p>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="recheckBtn">再チェックを実行</button>
@@ -365,11 +365,13 @@
       if (/iPhone|iPad|iPod/i.test(safeUa)) {
         const iosMatch = /OS\s+([0-9_]+)/i.exec(safeUa);
         const iosVer = iosMatch ? iosMatch[1].replace(/_/g, ".") : "不明";
+        const deviceType = /iPad/i.test(safeUa) ? "iPad" : /iPod/i.test(safeUa) ? "iPod" : "iPhone";
+        const detailText = `iOS ${iosVer}（${deviceType}）を検出しました（Safariでのマイナカード読取は高速です）。`;
         return {
           ok: true,
           status: `iOS ${iosVer}`,
-          meta: "iPhone / iPad（Safariでの読取もスムーズです）",
-          detail: "iOS 端末を検出しました。",
+          meta: detailText,
+          detail: detailText,
           chData: null
         };
       }
@@ -388,7 +390,7 @@
               "model"
             ]);
             chVersion = parseMajorFromPlatformVersion(chData.platformVersion);
-            chModel = chData.model ? `機種: ${chData.model}` : "";
+            chModel = chData.model ? ` / 機種: ${chData.model}` : "";
           } catch (err) {
             chData = { error: String(err) };
           }
@@ -396,63 +398,69 @@
 
         if (chVersion) {
           const isReduced = uaVer === "10" && chVersion !== "10";
+          const detailText = isReduced
+            ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel}。`
+            : `Client Hints から Android ${chVersion} を確認しました${chModel}。`;
           return {
             ok: true,
             status: `Android ${chVersion}`,
-            meta: chModel || "Client Hints から取得",
-            detail: isReduced
-              ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel ? " / " + chModel : ""}。`
-              : `Client Hints から Android ${chVersion} を確認しました${chModel ? " / " + chModel : ""}。`,
+            meta: detailText,
+            detail: detailText,
             chData
           };
         }
 
         if (uaVer) {
+          const detailText =
+            uaVer === "10"
+              ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel}。`
+              : `UAから Android ${uaVer} を確認しました${chModel}。`;
           return {
             ok: true,
             status: `Android ${uaVer}`,
-            meta: chModel || (uaVer === "10" ? "UA表記（要確認）" : "UAから取得"),
-            detail:
-              uaVer === "10"
-                ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel ? " / " + chModel : ""}。`
-                : `UAから Android ${uaVer} を確認しました${chModel ? " / " + chModel : ""}。`,
+            meta: detailText,
+            detail: detailText,
             chData
           };
         }
 
+        const detailText = `Android 端末ですが OS バージョンを特定できませんでした${chModel}。`;
         return {
           ok: false,
           status: "Android（要確認）",
-          meta: chModel || "OSバージョン特定不可",
-          detail: "Android 端末ですが OS バージョンを特定できませんでした。",
+          meta: detailText,
+          detail: detailText,
           chData
         };
       }
 
       if (/Windows/i.test(safeUa)) {
+        const detailText = "Windows 環境を検出しました。";
         return {
           ok: true,
           status: "Windows",
-          meta: "PC環境",
-          detail: "Windows 環境を検出しました。",
+          meta: detailText,
+          detail: detailText,
           chData: null
         };
       }
       if (/Macintosh|Mac OS X/i.test(safeUa)) {
+        const detailText = "macOS 環境を検出しました。";
         return {
           ok: true,
           status: "macOS",
-          meta: "Mac環境",
-          detail: "macOS 環境を検出しました。",
+          meta: detailText,
+          detail: detailText,
           chData: null
         };
       }
 
+      const detailText = "OS 情報を自動判別できませんでした。端末設定からご確認ください。";
       return {
         ok: false,
         status: "OS不明（要確認）",
-        meta: "端末設定を確認してください",
-        detail: "OS 情報を自動判別できませんでした。端末設定からご確認ください。",
+        meta: detailText,
+        detail: detailText,
         chData: null
       };
     }
@@ -491,12 +499,12 @@
         </div>
       `;
 
-      // 2. OS 判定行（Android Client Hints 補正対応）
+      // 2. OS 判定行（Android Client Hints 補正 / iOS 詳細）
       const osEl = document.getElementById("osCheckContainer");
       osEl.innerHTML = `
         <div class="check-row ${osInfo.ok ? "row-ok" : "row-alert"}">
           <div>
-            <div class="check-title">② OS バージョン確認（Android Client Hints 補正）</div>
+            <div class="check-title">② OS バージョン確認（Android Client Hints 補正 / iOS詳細）</div>
             <div class="check-detail">${osInfo.detail}</div>
           </div>
           <span class="status-pill os-pill-large">${osInfo.status}</span>
