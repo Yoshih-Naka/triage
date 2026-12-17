@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>端末チェックツール v5.5</title>
+  <title>端末チェックツール v5.6</title>
   <style>
+    /* ================================
+       基本レイアウト・タイポグラフィ
+       ================================ */
     * {
       box-sizing: border-box;
     }
@@ -20,6 +23,10 @@
       max-width: 680px;
       margin: 0 auto;
     }
+
+    /* ================================
+       ヘッダー・操作ボタンカード
+       ================================ */
     .header-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -86,7 +93,9 @@
       background: #f1f5f9;
     }
 
-    /* 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン */
+    /* ================================
+       先頭中央：特大「ばっちりです!!!」＆特大OSバージョン表示
+       ================================ */
     .hero-banner {
       text-align: center;
       border-radius: 16px;
@@ -143,6 +152,9 @@
       margin-top: 4px;
     }
 
+    /* ================================
+       判定結果リスト（ブラウザ／OS／読取メモ）
+       ================================ */
     #resultBox {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -194,7 +206,7 @@
       border: 1.5px solid #22c55e;
     }
 
-    /* 要確認（NG）用：赤枠＋動くアニメーション */
+    /* 要確認（NG）用：赤枠＋パルス振動アニメーション */
     @keyframes redAlertPulse {
       0%, 100% {
         border-color: #ef4444;
@@ -232,6 +244,7 @@
       border: 1.5px solid #ef4444;
     }
 
+    /* 動きを控える設定（prefers-reduced-motion）への配慮 */
     @media (prefers-reduced-motion: reduce) {
       .row-alert {
         animation: none;
@@ -268,10 +281,11 @@
 </head>
 <body>
   <div class="container">
+    <!-- ツール名・バージョン・操作ボタン -->
     <div class="header-card">
       <div class="header-top">
         <h1 class="title">端末チェックツール</h1>
-        <span class="ver-badge">v5.5</span>
+        <span class="ver-badge">v5.6</span>
       </div>
       <p class="subtitle">
         ブラウザ確認・OSバージョン大きく表示（Android Client Hints / iOS詳細）・カード読取目安を確認します。
@@ -285,12 +299,13 @@
     <!-- 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン -->
     <div id="heroBannerContainer"></div>
 
-    <!-- 判定ボックス -->
+    <!-- 詳細判定ボックス -->
     <div id="resultBox">
       <div id="browserCheckContainer"></div>
       <div id="osCheckContainer"></div>
       <div id="nfcGuideContainer"></div>
 
+      <!-- 生のUser-AgentとClient Hints出力欄（初期非表示） -->
       <div id="rawDetails" class="raw-box" style="display:none;"></div>
     </div>
 
@@ -300,19 +315,26 @@
   </div>
 
   <script>
+    /* ================================================================
+       1. ブラウザ判定
+       - LINEやアプリ内WebView（wv等）を弾き、Safari / Chrome かを判定
+       ================================================================ */
     function detectBrowserInfo(ua) {
       const safeUa = ua || "";
 
+      // アプリ内ブラウザ判定（LINE / Android WebView / iOS埋め込みWebView等）
       const isInApp =
         /Line\//i.test(safeUa) ||
         /\bwv\b/i.test(safeUa) ||
         (/Android/i.test(safeUa) && /Version\/[\d.]+.*Chrome/i.test(safeUa));
 
+      // Chrome系（iOS版CriOS / Android・PC版Chrome、他ブラウザ系除外）
       const isChrome =
         !isInApp &&
         (/Chrome\/[\d.]+/i.test(safeUa) || /CriOS\/[\d.]+/i.test(safeUa)) &&
         !/EdgA?\/|OPR\/|SamsungBrowser\//i.test(safeUa);
 
+      // Safari系（Chrome/Firefox/Edge/Opera/Android等を除外）
       const isSafari =
         !isInApp &&
         /Safari\/[\d.]+/i.test(safeUa) &&
@@ -346,11 +368,16 @@
       };
     }
 
+    /* ================================================================
+       2. OSバージョン抽出ヘルパー群
+       ================================================================ */
+    // UA文字列から従来の "Android X.Y.Z" を抽出
     function parseAndroidVersionFromUa(ua) {
       const m = /Android\s+([0-9]+(?:\.[0-9]+)*)/i.exec(ua || "");
       return m ? m[1] : null;
     }
 
+    // Client Hints の platformVersion（例: "15.0.0"）からメジャーバージョン番号を抽出
     function parseMajorFromPlatformVersion(platformVersion) {
       if (!platformVersion) return null;
       const parts = String(platformVersion).split(".");
@@ -359,26 +386,44 @@
       return major > 0 ? String(major) : null;
     }
 
+    // iOS / iPadOS バージョン抽出
+    // OS表記（iPhone OS 18_7_9 / CPU OS ... / OS ...）を優先し、見つからない場合は Version/X.Y.Z を拾う
+    function parseAppleVersion(ua) {
+      const safeUa = ua || "";
+      const osMatch = /(?:iPhone OS|CPU OS|OS)\s+([0-9_]+)/i.exec(safeUa);
+      if (osMatch) {
+        return osMatch[1].replace(/_/g, ".");
+      }
+      const verMatch = /Version\/([0-9]+(?:\.[0-9]+)*)/i.exec(safeUa);
+      if (verMatch) {
+        return verMatch[1];
+      }
+      return "不明";
+    }
+
+    // iPhone/iPad/iPod、または Mac風UA（Macintosh）でもマルチタッチ対応のモバイル端末かを判定
     function isTouchAppleMobile(ua) {
       const hasTouch = typeof navigator !== "undefined" && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
       const isMacUa = /Macintosh|Mac OS X/i.test(ua || "");
       return /iPhone|iPad|iPod/i.test(ua || "") || (isMacUa && hasTouch);
     }
 
+    /* ================================================================
+       3. 総合OS判定（iOS最優先 → Android Client Hints補正 → PC/その他）
+       ================================================================ */
     async function detectOsInfo(ua) {
       const safeUa = ua || "";
 
-      // 1. iOS / iPadOS を最優先で判定（Mac風UAのタッチ端末も吸収）
+      // --- 3-1. iOS / iPadOS（Mac偽装UAの誤爆防止のためPC判定より前に実行） ---
       if (isTouchAppleMobile(safeUa)) {
-        const iosMatch = /(?:iPhone OS|OS)\s+([0-9_]+)/i.exec(safeUa);
-        const iosVer = iosMatch ? iosMatch[1].replace(/_/g, ".") : "不明";
+        const iosVer = parseAppleVersion(safeUa);
         const deviceType = /iPad/i.test(safeUa)
           ? "iPad"
           : /iPod/i.test(safeUa)
           ? "iPod"
           : /iPhone/i.test(safeUa)
           ? "iPhone"
-          : "iOS/iPadOS端末（デスクトップ表示モードの可能性あり）";
+          : "iOS/iPadOS端末";
         const detailText = `iOS ${iosVer}（${deviceType}）を検出しました（Safariでのマイナカード読取は高速です）。`;
         return {
           ok: true,
@@ -389,7 +434,7 @@
         };
       }
 
-      // 2. Android（Client Hints 補正対応）
+      // --- 3-2. Android（UA Reduction対策として Client Hints を優先照会） ---
       if (/Android/i.test(safeUa)) {
         const uaVer = parseAndroidVersionFromUa(safeUa);
         let chVersion = null;
@@ -410,6 +455,7 @@
           }
         }
 
+        // Client Hints から実バージョンが取れた場合
         if (chVersion) {
           const isReduced = uaVer === "10" && chVersion !== "10";
           const detailText = isReduced
@@ -424,6 +470,7 @@
           };
         }
 
+        // Client Hints 未取得時はUA表記にフォールバック
         if (uaVer) {
           const detailText =
             uaVer === "10"
@@ -438,6 +485,7 @@
           };
         }
 
+        // Android だがバージョン文字列が取れないケース
         const detailText = `Android 端末ですが OS バージョンを特定できませんでした${chModel ? " / " + chModel : ""}。`;
         return {
           ok: false,
@@ -448,7 +496,7 @@
         };
       }
 
-      // 3. PC（Windows / macOS）
+      // --- 3-3. PC環境（Windows / macOS） ---
       if (/Windows/i.test(safeUa)) {
         const detailText = "Windows 環境を検出しました。";
         return {
@@ -470,6 +518,7 @@
         };
       }
 
+      // --- 3-4. 判別不能 ---
       const detailText = "OS 情報を自動判別できませんでした。端末設定からご確認ください。";
       return {
         ok: false,
@@ -480,13 +529,16 @@
       };
     }
 
+    /* ================================================================
+       4. 画面描画・イベント登録
+       ================================================================ */
     async function runAllChecks() {
       const ua = navigator.userAgent || "";
       const browserInfo = detectBrowserInfo(ua);
       const osInfo = await detectOsInfo(ua);
       const allOk = browserInfo.ok && osInfo.ok;
 
-      // 0. 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン
+      // 先頭中央：特大「ばっちりです!!!」＆特大OSバージョン
       const heroEl = document.getElementById("heroBannerContainer");
       heroEl.innerHTML = `
         <div class="hero-banner ${allOk ? "hero-ok" : "hero-alert"}">
@@ -502,7 +554,7 @@
         </div>
       `;
 
-      // 1. 判定ボックス一番上：ブラウザ確認行
+      // ① ブラウザ確認行
       const browserEl = document.getElementById("browserCheckContainer");
       browserEl.innerHTML = `
         <div class="check-row ${browserInfo.ok ? "row-ok" : "row-alert"}">
@@ -514,7 +566,7 @@
         </div>
       `;
 
-      // 2. OS 判定行（Android Client Hints 補正 / iOS 詳細）
+      // ② OS バージョン確認行
       const osEl = document.getElementById("osCheckContainer");
       osEl.innerHTML = `
         <div class="check-row ${osInfo.ok ? "row-ok" : "row-alert"}">
@@ -526,7 +578,7 @@
         </div>
       `;
 
-      // 3. 現場運用メモ行
+      // ③ カード読取・進行メモ行
       const nfcEl = document.getElementById("nfcGuideContainer");
       const isAndroid = /Android/i.test(ua);
       nfcEl.innerHTML = `
@@ -545,7 +597,7 @@
         </div>
       `;
 
-      // 詳細情報（UA / Client Hints）
+      // デバッグ用：生のUser-AgentとClient Hints JSONを格納
       const rawEl = document.getElementById("rawDetails");
       rawEl.innerHTML = `
         <div><strong>User-Agent:</strong> ${escapeHtml(ua)}</div>
@@ -553,6 +605,7 @@
       `;
     }
 
+    // XSS対策のHTMLエスケープ
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&amp;")
@@ -561,12 +614,14 @@
         .replace(/"/g, "&quot;");
     }
 
+    // ボタン操作のバインド
     document.getElementById("recheckBtn").addEventListener("click", runAllChecks);
     document.getElementById("toggleRawBtn").addEventListener("click", () => {
       const rawEl = document.getElementById("rawDetails");
       rawEl.style.display = rawEl.style.display === "none" ? "block" : "none";
     });
 
+    // 初期読み込み時に自動実行
     document.addEventListener("DOMContentLoaded", runAllChecks);
   </script>
 </body>
