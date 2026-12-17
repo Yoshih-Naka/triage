@@ -359,13 +359,26 @@
       return major > 0 ? String(major) : null;
     }
 
+    function isTouchAppleMobile(ua) {
+      const hasTouch = typeof navigator !== "undefined" && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
+      const isMacUa = /Macintosh|Mac OS X/i.test(ua || "");
+      return /iPhone|iPad|iPod/i.test(ua || "") || (isMacUa && hasTouch);
+    }
+
     async function detectOsInfo(ua) {
       const safeUa = ua || "";
 
-      if (/iPhone|iPad|iPod/i.test(safeUa)) {
-        const iosMatch = /OS\s+([0-9_]+)/i.exec(safeUa);
+      // 1. iOS / iPadOS を最優先で判定（Mac風UAのタッチ端末も吸収）
+      if (isTouchAppleMobile(safeUa)) {
+        const iosMatch = /(?:iPhone OS|OS)\s+([0-9_]+)/i.exec(safeUa);
         const iosVer = iosMatch ? iosMatch[1].replace(/_/g, ".") : "不明";
-        const deviceType = /iPad/i.test(safeUa) ? "iPad" : /iPod/i.test(safeUa) ? "iPod" : "iPhone";
+        const deviceType = /iPad/i.test(safeUa)
+          ? "iPad"
+          : /iPod/i.test(safeUa)
+          ? "iPod"
+          : /iPhone/i.test(safeUa)
+          ? "iPhone"
+          : "iOS/iPadOS端末（デスクトップ表示モードの可能性あり）";
         const detailText = `iOS ${iosVer}（${deviceType}）を検出しました（Safariでのマイナカード読取は高速です）。`;
         return {
           ok: true,
@@ -376,6 +389,7 @@
         };
       }
 
+      // 2. Android（Client Hints 補正対応）
       if (/Android/i.test(safeUa)) {
         const uaVer = parseAndroidVersionFromUa(safeUa);
         let chVersion = null;
@@ -390,7 +404,7 @@
               "model"
             ]);
             chVersion = parseMajorFromPlatformVersion(chData.platformVersion);
-            chModel = chData.model ? ` / 機種: ${chData.model}` : "";
+            chModel = chData.model ? `機種: ${chData.model}` : "";
           } catch (err) {
             chData = { error: String(err) };
           }
@@ -399,8 +413,8 @@
         if (chVersion) {
           const isReduced = uaVer === "10" && chVersion !== "10";
           const detailText = isReduced
-            ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel}。`
-            : `Client Hints から Android ${chVersion} を確認しました${chModel}。`;
+            ? `Client Hints から Android ${chVersion} を正確に捕捉しました（UA表記「Android 10」の偽陽性を補正）${chModel ? " / " + chModel : ""}。`
+            : `Client Hints から Android ${chVersion} を確認しました${chModel ? " / " + chModel : ""}。`;
           return {
             ok: true,
             status: `Android ${chVersion}`,
@@ -413,8 +427,8 @@
         if (uaVer) {
           const detailText =
             uaVer === "10"
-              ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel}。`
-              : `UAから Android ${uaVer} を確認しました${chModel}。`;
+              ? `UA表記は Android 10 です（Client Hints 未取得のため実バージョンは端末設定もあわせてご確認ください）${chModel ? " / " + chModel : ""}。`
+              : `UAから Android ${uaVer} を確認しました${chModel ? " / " + chModel : ""}。`;
           return {
             ok: true,
             status: `Android ${uaVer}`,
@@ -424,7 +438,7 @@
           };
         }
 
-        const detailText = `Android 端末ですが OS バージョンを特定できませんでした${chModel}。`;
+        const detailText = `Android 端末ですが OS バージョンを特定できませんでした${chModel ? " / " + chModel : ""}。`;
         return {
           ok: false,
           status: "Android（要確認）",
@@ -434,6 +448,7 @@
         };
       }
 
+      // 3. PC（Windows / macOS）
       if (/Windows/i.test(safeUa)) {
         const detailText = "Windows 環境を検出しました。";
         return {
